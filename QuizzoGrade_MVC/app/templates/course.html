@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Create course · QuizzoGrade{% endblock %}
+{% block content %}
+<div class="form-page">
+  <a class="back-link" href="{{ url_for('dashboard.index') }}">← Back to dashboard</a>
+  <section class="form-card">
+    <div class="form-icon">▧</div><div class="eyebrow">COURSE MANAGEMENT</div>
+    <h1>Create a course<span class="heading-period">.</span></h1><p class="muted">Set up a new space and invite students to join.</p>
+    <form method="post" class="form-stack">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+      <label>Course title<input name="title" placeholder="e.g. Introduction to Programming" required></label>
+      <label>Description<textarea name="description" rows="4" placeholder="What will students learn in this course?"></textarea></label>
+      <label>Course join code<input name="code" placeholder="e.g. CS101-2026" required></label>
+      <div class="form-actions"><a class="btn btn-ghost" href="{{ url_for('dashboard.index') }}">Cancel</a><button class="btn btn-primary" type="submit">Create course <span>→</span></button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}
