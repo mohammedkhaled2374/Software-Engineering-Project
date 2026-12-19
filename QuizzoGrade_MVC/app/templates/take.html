@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }} · QuizzoGrade{% endblock %}
+{% block content %}
+<div class="exam-shell">
+  <div class="exam-top">
+    <a class="back-link" href="{{ url_for('dashboard.index') }}">← Dashboard</a>
+    <span class="exam-label">QUIZ IN PROGRESS</span>
+  </div>
+  <section class="exam-heading">
+    <div>
+      <div class="eyebrow">{{ quiz.course }}</div>
+      <h1>{{ quiz.title }}</h1>
+      <p class="muted">Read each question carefully and submit when you're done.</p>
+    </div>
+    <div class="timer-card">
+      <span class="timer-caption">TIME REMAINING</span>
+      <strong id="timer" data-seconds="{{ remaining_seconds }}">--:--</strong>
+    </div>
+  </section>
+  <form method="post" action="{{ url_for('quizzes.submit', quiz_id=quiz.id) }}"
+        class="exam-form" data-confirm-submit="true">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+    {% for q in questions %}
+    <article class="question-card">
+      <div class="question-meta">
+        <span>QUESTION {{ loop.index }}</span>
+        <span>{{ q.points }} point{% if q.points != 1 %}s{% endif %}</span>
+      </div>
+      <h3>{{ q.question_text }}</h3>
+      {% if q.question_type in ['mcq', 'true_false'] %}
+        <div class="answer-options">
+          {% for option in q.options %}
+          <label class="answer-option">
+            <input type="radio" name="a{{ q.id }}" value="{{ option }}" required>
+            <span>{{ option }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      {% elif q.question_type == 'multiple_select' %}
+        <p class="muted answer-hint">Select all answers that apply.</p>
+        <div class="answer-options">
+          {% for option in q.options %}
+          <label class="answer-option">
+            <input type="checkbox" name="a{{ q.id }}" value="{{ option }}">
+            <span>{{ option }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      {% else %}
+        <label class="answer-label">Your answer
+          <textarea name="a{{ q.id }}" rows="3" placeholder="Type your answer here..."></textarea>
+        </label>
+      {% endif %}
+    </article>
+    {% endfor %}
+    <div class="exam-submit">
+      <p class="muted">Make sure you've reviewed your answers before submitting.</p>
+      <button class="btn btn-primary" type="submit">Submit quiz <span>→</span></button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/timer.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Quiz result · QuizzoGrade{% endblock %}
+{% block content %}
+<section class="result-card">
+  <div class="eyebrow">ASSESSMENT RESULT</div>
+  <h1>{{ attempt.quiz_title }}<span class="heading-period">.</span></h1>
+  <p class="muted">Submitted by {{ attempt.student_name }}</p>
+  <div class="score-display">
+    <strong>{{ "%.2f"|format(attempt.score) }}</strong>
+    <span> / {{ "%.2f"|format(attempt.max_score) }} points</span>
+  </div>
+  <p class="result-status">Status: {{ attempt.status|title }}</p>
+  <a class="btn btn-primary" href="{{ url_for('dashboard.index') }}">Back to dashboard <span>→</span></a>
+</section>
+{% endblock %}

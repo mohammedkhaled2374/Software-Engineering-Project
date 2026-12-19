@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Build quiz · QuizzoGrade{% endblock %}
+{% block content %}
+<div class="form-page wide">
+  <a class="back-link" href="{{ url_for('dashboard.index') }}">← Back to dashboard</a>
+  <section class="form-card">
+    <div class="form-icon">▤</div><div class="eyebrow">ASSESSMENT BUILDER</div>
+    <h1>Build a quiz<span class="heading-period">.</span></h1><p class="muted">Choose the course, set the schedule, and select your questions.</p>
+    <form method="post" class="form-stack">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+      <label>Course<select name="course" required>{% for c in courses %}<option value="{{ c.id }}">{{ c.title }}</option>{% endfor %}</select></label>
+      <label>Quiz title<input name="title" placeholder="e.g. Week 3 Assessment" required></label>
+      <div class="two-column">
+        <label>Duration <span class="label-hint">Minutes</span><input name="duration" type="number" min="1" value="15" required></label>
+        <label>Start date & time <span class="label-hint">Server time</span><input name="start" type="datetime-local" value="{{ now }}" required></label>
+      </div>
+      <label>End date & time<input name="end" type="datetime-local" value="{{ end }}" required></label>
+      <div class="question-picker">
+        <div class="picker-heading"><div><strong>Choose questions</strong><small>Leave all unchecked to include every question.</small></div><span class="count-pill">{{ questions|length }} available</span></div>
+        {% if questions %}
+          {% for q in questions %}
+          <label class="choice-row"><input type="checkbox" name="questions" value="{{ q.id }}"><span class="custom-check"></span><span>{{ q.question_text }}</span></label>
+          {% endfor %}
+        {% else %}<p class="muted picker-empty">No questions available yet. Add questions to your bank first.</p>{% endif %}
+      </div>
+      <div class="settings-list">
+        <label class="toggle-row"><span><strong>Shuffle question order</strong><small>Show questions in a different order.</small></span><input type="checkbox" name="shuffle"><span class="toggle-ui"></span></label>
+        <label class="toggle-row"><span><strong>Publish immediately</strong><small>Make this quiz available to students.</small></span><input type="checkbox" name="published" checked><span class="toggle-ui"></span></label>
+      </div>
+      <div class="form-actions"><a class="btn btn-ghost" href="{{ url_for('dashboard.index') }}">Cancel</a><button class="btn btn-primary" type="submit">Create quiz <span>→</span></button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}
