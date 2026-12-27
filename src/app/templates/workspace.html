@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Review centre · QuizzoGrade{% endblock %}
+{% macro token() %}<input type="hidden" name="_csrf_token" value="{{ csrf_token }}">{% endmacro %}
+{% block content %}
+<style>
+.report{max-width:950px;margin:auto;overflow-wrap:anywhere}
+.report section,.report article{background:white;border:1px solid #dbe4ee;padding:clamp(12px,3vw,28px);border-radius:18px;margin:16px 0}
+.report article{background:#f8fafc}.report summary{cursor:pointer;font-weight:700;padding:12px 0}
+.report form{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:14px 0}
+.report input,.report button{border:1px solid #bbc8da;padding:10px;border-radius:9px;max-width:100%;font:inherit}
+.report button{background:#283995;color:white;cursor:pointer}.report label{min-width:0;display:grid;gap:5px}
+.report p{margin:9px 0}.report meter{width:45%;accent-color:#294bcc}.report h2{font-size:1.4rem}
+</style>
+<div class="report">
+<a href="/dashboard">← Dashboard</a>
+<h1>{{ 'Review centre' if staff else 'My progress' }}</h1>
+<section><details open><summary>Notifications · {{ alerts|length }}</summary>
+{% for n in alerts %}<p><small>{{n.created_at}} UTC</small> · {{n.message}}</p>{% else %}No updates yet.{% endfor %}
+</details></section>
+{% for c in courses %}
+<section><details><summary>{{ c.title }} · {{ c.roster|length }} enrolled · {{c.join_code}}</summary>
+<form method="post" action="/manage/{{c.id}}">{{token()}}
+<label>Course<input name="title" value="{{c.title}}" required></label><label>Description<input name="description" value="{{c.description}}"></label><button name="op" value="edit">Save course</button></form>
+{% for u in c.roster %}<form method="post" action="/manage/{{c.id}}">{{token()}}{{u.name}} · {{u.email}}<input type="hidden" name="email" value="{{u.email}}"><button name="op" value="remove">Remove</button></form>{% endfor %}
+<form method="post" action="/manage/{{c.id}}">{{token()}}<label>Student email<input type="email" name="email" required></label><button name="op" value="add">Enroll</button></form>
+<form method="post" enctype="multipart/form-data" action="/manage/{{c.id}}">{{token()}}<label>Question bank · CSV or JSON<input type="file" name="file" accept=".csv,.json" required></label><button name="op" value="import">Import</button></form>
+<a href="/static/sample.csv">CSV example</a> · <a href="/static/sample.json">JSON example</a></details></section>
+{% endfor %}
+{% for q in groups %}
+<section><h2>{{q.title}}</h2><p>{{'Published' if q.published else 'Draft'}} · Ends {{q.availability_end[:16]|replace('T',' ')}} UTC</p>
+{% if staff %}
+<form action="/lifecycle/{{q.id}}" method="post">{{token()}}<button name="op" value="{{'unpublish' if q.published else 'publish'}}">{{'Unpublish' if q.published else 'Publish'}}</button><button name="op" value="close" onclick="return confirm('Close now and finalize active attempts?')">Close now</button></form>
+{% if q.feedback_policy=='manual' and not q.feedback_released %}<form action="/quiz/{{q.id}}/release-feedback" method="post">{{token()}}<button>Release grades</button></form>{% endif %}
+{% if q.summary %}{% set mean,median,bins,items=q.summary %}
+<h3>Mean {{'%.1f'|format(mean)}}% · Median {{'%.1f'|format(median)}}%</h3>
+{% for count in bins %}<p>{{loop.index0*20}}–{{loop.index*20}}% <meter min="0" max="{{bins|sum}}" value="{{count}}"></meter> {{count}}</p>{% endfor %}
+<details><summary>Item analysis</summary>{% for name,ease,d in items %}<p>{{name}} · Facility {{'%.2f'|format(ease)}} · Discrimination {{'%.2f'|format(d) if d!=none else 'needs more data'}}</p>{% endfor %}</details>
+{% endif %}{% endif %}
+{% for a in q.entries %}
+<article><h3>{{a.name}} · {{a.status|replace('_',' ')}} {% if a.show %} · {{a.score}} / {{a.max_score}}{% endif %}</h3>
+<p>{{a.started_at[:16]|replace('T',' ')}} UTC</p>
+{% if staff %}<details><summary>Focus losses · {{a.events|length}}</summary>{% for e in a.events %}{{e.event_time}} UTC<br>{% endfor %}</details>{% endif %}
+{% if a.show %}<meter value="{{a.score}}" max="{{a.max_score}}"></meter>
+{% for r in a.answers %}<details><summary>{{r.question_text}} · {{r.earned_points}} / {{r.points}} {% if r.appeal and not r.decision %} · Pending appeal{% endif %}</summary>
+<p>Answer · {{r.answer_text or 'Blank'}}<br>Key · {{r.correct_answer}}</p>
+{% if r.feedback %}<p>Feedback · {{r.feedback}}</p>{% endif %}
+{% if r.appeal %}<p>Appeal · {{r.appeal}}<br>Decision · {{r.decision or 'Pending'}}</p>{% endif %}
+{% if staff or not r.appeal %}
+<form method="post" action="/review/{{r.id}}">{{token()}}
+{% if staff %}<label>Credit<input type="number" name="points" min="0" max="{{r.points}}" step="any" value="{{r.earned_points}}" required></label>{% endif %}
+<label>{{'Feedback / decision' if staff else 'Appeal within '~days~' days of release'}}<input name="message" required value="{{r.feedback or '' if staff else ''}}"></label>
+<button>{{'Save review' if staff else 'Request regrade'}}</button></form>{% endif %}</details>{% endfor %}
+{% elif a.status=='in_progress' %}<a href="/quiz/{{q.id}}">Open quiz</a>{% else %}Waiting for release{% endif %}</article>
+{% else %}<p>No attempts yet.</p>{% endfor %}</section>
+{% else %}<p>No quiz history yet.</p>{% endfor %}</div>
+{% endblock %}

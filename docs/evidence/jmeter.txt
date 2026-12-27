@@ -1,0 +1,6 @@
+Tidying up ...    @ 2026 Dec 20 01:40:21 EET (1797723621396)
+... end of run
+[2026-12-20 01:40:22 +0200] [5722] [INFO] Handling signal: term
+[2026-12-20 01:40:22 +0200] [5723] [INFO] Worker exiting (pid: 5723)
+[2026-12-20 01:40:22 +0200] [5722] [INFO] Shutting down: Master
+Correct submissions 200/200, p95 17.0 ms, maximum 77.0 ms

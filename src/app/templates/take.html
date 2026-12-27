@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }} · QuizzoGrade{% endblock %}
+
+{% block content %}
+<style>
+  .brand-light,.logout-link,.back-link,.exam-shell .muted,.question-nav-legend span,.question-meta span,.site-footer span {color:#41496a!important}
+  .portal-tools { display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:18px; margin:22px 0; align-items:start; }
+  .portal-main, .question-nav-panel { background:#fff; border:1px solid #e5e7eb; border-radius:18px; padding:20px; }
+  .portal-progress-head { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:10px; font-weight:600; }
+  .portal-progress-track { height:9px; background:#ececf3; border-radius:99px; overflow:hidden; }
+  .portal-progress-fill { height:100%; width:0; background:#7562d9; border-radius:99px; transition:width .2s ease; }
+  .portal-counts { display:flex; flex-wrap:wrap; gap:14px; margin-top:14px; color:#666b78; font-size:.9rem; }
+  .portal-counts strong { color:#242638; }
+  .question-nav-title { font-weight:700; margin-bottom:14px; }
+  .question-nav-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+  .question-nav-btn { min-height:38px; border:1px solid #dfe1e8; border-radius:10px; background:#fff; color:#343747; cursor:pointer; font-weight:600; position:relative; }
+  .question-nav-btn.is-answered { background:#eeeafd; border-color:#8878df; }
+  .question-nav-btn.is-flagged::after { content:""; position:absolute; width:7px; height:7px; border-radius:50%; background:#e49a32; top:4px; right:4px; }
+  .question-nav-btn.is-current { outline:2px solid #7562d9; outline-offset:2px; }
+  .question-card { scroll-margin-top:20px; }
+  .question-actions { display:flex; justify-content:flex-end; margin:14px 0 0; }
+  .flag-question-btn { border:1px solid #d9d5ef; background:#fff; color:#6655c7; border-radius:10px; padding:9px 13px; cursor:pointer; font-weight:600; }
+  .flag-question-btn[aria-pressed="true"] { background:#fff4df; border-color:#e7b45d; color:#8b5a12; }
+  .question-nav-legend { display:flex; flex-wrap:wrap; gap:12px; margin-top:14px; color:#777b88; font-size:.78rem; }
+  .question-nav-legend span { display:inline-flex; align-items:center; gap:6px; }
+  .legend-dot { width:9px; height:9px; border-radius:50%; display:inline-block; background:#dfe1e8; }
+  .legend-dot.answered { background:#8878df; }
+  .legend-dot.flagged { background:#e49a32; }
+  .exam-submit { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+  @media(max-width:800px) { .portal-tools { grid-template-columns:1fr; } .question-nav-panel { order:-1; } }
+</style>
+
+<div class="exam-shell">
+  <div class="exam-top">
+    <a class="back-link" href="{{ url_for('dashboard.index') }}">← Dashboard</a>
+    <span class="exam-label">QUIZ IN PROGRESS</span>
+  </div>
+
+  <section class="exam-heading">
+    <div>
+      <div class="eyebrow">{{ quiz.course }}</div>
+      <h1>{{ quiz.title }}</h1>
+      <p class="muted">Read each question carefully and submit when you're done.</p>
+    </div>
+    <div class="timer-card">
+      <span class="timer-caption">TIME REMAINING</span>
+      <strong id="timer" data-seconds="{{ remaining_seconds }}">--:--</strong>
+    </div>
+  </section>
+
+  <form method="post"
+        action="{{ url_for('quizzes.submit', quiz_id=quiz.id) }}"
+        data-autosave-url="{{ url_for('quizzes.autosave', quiz_id=quiz.id) }}"
+        class="exam-form" id="examForm">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+
+    <div class="portal-tools">
+      <section class="portal-main" aria-label="Quiz progress">
+        <div class="portal-progress-head">
+          <span>Quiz progress</span>
+          <span id="progressText">0% completed</span>
+        </div>
+        <div class="portal-progress-track" role="progressbar" aria-label="Answered questions" aria-valuemin="0" aria-valuemax="{{ questions|length }}" aria-valuenow="0" id="progressTrack">
+          <div class="portal-progress-fill" id="progressFill"></div>
+        </div>
+        <div class="portal-counts" aria-live="polite">
+          <span>Answered: <strong id="answeredCount">0</strong></span>
+          <span>Unanswered: <strong id="unansweredCount">{{ questions|length }}</strong></span>
+          <span>Flagged: <strong id="flaggedCount">0</strong></span>
+        </div>
+        <p id="autosaveStatus" class="muted" role="status" aria-live="polite" style="margin:16px 0 0;">
+          Your answers will be saved automatically every 15 seconds.
+        </p>
+      </section>
+
+      <aside class="question-nav-panel" aria-label="Question navigation">
+        <div class="question-nav-title">Questions</div>
+        <div class="question-nav-grid" id="questionNav">
+          {% for q in questions %}
+          <button class="question-nav-btn" type="button" data-target="question-{{ q.id }}" aria-label="Go to question {{ loop.index }}">{{ loop.index }}</button>
+          {% endfor %}
+        </div>
+        <div class="question-nav-legend">
+          <span><i class="legend-dot answered"></i> Answered</span>
+          <span><i class="legend-dot flagged"></i> Flagged</span>
+        </div>
+      </aside>
+    </div>
+
+    {% for q in questions %}
+    <article class="question-card" id="question-{{ q.id }}" data-question-id="{{ q.id }}">
+      <div class="question-meta">
+        <span>QUESTION {{ loop.index }}</span>
+        <span>{{ q.points }} point{% if q.points != 1 %}s{% endif %}</span>
+      </div>
+      <h2 style="font-size:1.18rem">{{ q.question_text }}</h2>
+
+      {% if q.question_type in ['mcq', 'true_false'] %}
+        <div class="answer-options">
+          {% for option in q.options %}
+          <label class="answer-option">
+            <input type="radio" name="a{{ q.id }}" value="{{ option }}"
+                   {% if saved_answers.get(q.id) == option %}checked{% endif %} required>
+            <span>{{ option }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      {% elif q.question_type == 'multiple_select' %}
+        <p class="muted answer-hint">Select all answers that apply.</p>
+        <div class="answer-options">
+          {% for option in q.options %}
+          <label class="answer-option">
+            <input type="checkbox" name="a{{ q.id }}" value="{{ option }}"
+                   {% if option in saved_answers.get(q.id, []) %}checked{% endif %}>
+            <span>{{ option }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      {% else %}
+        <label class="answer-label">Your answer
+          <textarea name="a{{ q.id }}" rows="3" placeholder="Type your answer here...">{{ saved_answers.get(q.id, '') }}</textarea>
+        </label>
+      {% endif %}
+
+      <div class="question-actions">
+        <button type="button" class="flag-question-btn" aria-pressed="false">⚑ Flag for review</button>
+      </div>
+    </article>
+    {% endfor %}
+
+    <div class="exam-submit">
+      <p class="muted">Review your progress and flagged questions before submitting.</p>
+      <button class="btn btn-primary" type="submit">Submit quiz <span>→</span></button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/timer.js') }}" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const form = document.getElementById("examForm");
+    const status = document.getElementById("autosaveStatus");
+    if (!form || !status) return;
+
+    const autosaveUrl = form.dataset.autosaveUrl;
+    const cards = Array.from(form.querySelectorAll(".question-card"));
+    const navButtons = Array.from(document.querySelectorAll(".question-nav-btn"));
+    const answeredCount = document.getElementById("answeredCount");
+    const unansweredCount = document.getElementById("unansweredCount");
+    const flaggedCount = document.getElementById("flaggedCount");
+    const progressText = document.getElementById("progressText");
+    const progressFill = document.getElementById("progressFill");
+    const progressTrack = document.getElementById("progressTrack");
+    let dirty = false;
+    const key = "quizzo:{{session.uid}}:{{quiz.id}}";
+    const fields = [...form.querySelectorAll('[name^="a"]')];
+    const snapshot = () => JSON.stringify(fields.map(el => el.type === "textarea" ? el.value : el.checked));
+    try {
+        const draft = JSON.parse(localStorage.getItem(key));
+        if (draft && draft.length === fields.length) {
+            fields.forEach((el,i) => {
+                if (el.type === "textarea") el.value = draft[i];
+                else el.checked = draft[i];
+            });
+            dirty = true;
+        }
+    } catch {}
+    window.addEventListener("blur", () => {
+        if (!submitting) navigator.sendBeacon("/quiz/{{quiz.id}}/focus",new URLSearchParams({_csrf_token:form.elements._csrf_token.value}));
+    });
+    let saving = false;
+    let submitting = false;
+
+    function isAnswered(card) {
+        const controls = Array.from(card.querySelectorAll("input, textarea, select"));
+        const checkable = controls.filter(control => control.type === "radio" || control.type === "checkbox");
+        if (checkable.length) return checkable.some(control => control.checked);
+        return controls.some(control => String(control.value || "").trim().length > 0);
+    }
+
+    function updateProgress() {
+        let answered = 0;
+        let flagged = 0;
+        cards.forEach((card, index) => {
+            const done = isAnswered(card);
+            const isFlagged = card.querySelector(".flag-question-btn")?.getAttribute("aria-pressed") === "true";
+            if (done) answered++;
+            if (isFlagged) flagged++;
+            navButtons[index]?.classList.toggle("is-answered", done);
+            navButtons[index]?.classList.toggle("is-flagged", isFlagged);
+        });
+        const total = cards.length;
+        const percent = total ? Math.round((answered / total) * 100) : 0;
+        answeredCount.textContent = answered;
+        unansweredCount.textContent = total - answered;
+        flaggedCount.textContent = flagged;
+        progressText.textContent = percent + "% completed";
+        progressFill.style.width = percent + "%";
+        progressTrack.setAttribute("aria-valuenow", String(answered));
+    }
+
+    function markDirty() {
+        try {localStorage.setItem(key,snapshot());} catch {}
+        dirty = true;
+        status.textContent = "Unsaved changes...";
+        updateProgress();
+    }
+
+    form.addEventListener("input", markDirty);
+    form.addEventListener("change", markDirty);
+
+    cards.forEach((card, index) => {
+        const flagButton = card.querySelector(".flag-question-btn");
+        flagButton.addEventListener("click", () => {
+            const flagged = flagButton.getAttribute("aria-pressed") !== "true";
+            flagButton.setAttribute("aria-pressed", String(flagged));
+            flagButton.textContent = flagged ? "⚑ Flagged for review" : "⚑ Flag for review";
+            updateProgress();
+        });
+        navButtons[index]?.addEventListener("click", () => {
+            navButtons.forEach(button => button.classList.remove("is-current"));
+            navButtons[index].classList.add("is-current");
+            card.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+    });
+
+    async function saveAnswers() {
+        if (!dirty || saving || submitting) return;
+        const version = snapshot();
+        saving = true;
+        status.textContent = "Saving answers...";
+        try {
+            const body = new URLSearchParams(new FormData(form));
+            const response = await fetch(autosaveUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+                body: body.toString(),
+                credentials: "same-origin"
+            });
+            const result = await response.json();
+            if (!response.ok || result.ok !== true) {
+                status.textContent = result.message || result.error || "Save failed. Please try again.";
+                return;
+            }
+            if (snapshot() !== version) return;
+            try {localStorage.removeItem(key);} catch {}
+            dirty = false;
+            status.textContent = "Last saved: " + new Date().toLocaleTimeString();
+        } catch (error) {
+            status.textContent = "Connection error. Retrying soon.";
+        } finally {
+            saving = false;
+        }
+    }
+
+    const autosaveTimer = setInterval(saveAnswers, 15000);
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") saveAnswers();
+    });
+
+    form.addEventListener("submit", (event) => {
+        if (submitting) return;
+        const unanswered = cards.filter(card => !isAnswered(card)).length;
+        const message = unanswered
+            ? `You have ${unanswered} unanswered question(s). Are you sure you want to submit the quiz?`
+            : "Are you sure you want to submit your quiz? You cannot change your answers afterward.";
+        if (!window.confirm(message)) {
+            event.preventDefault();
+            return;
+        }
+        submitting = true;
+        clearInterval(autosaveTimer);
+    });
+
+    updateProgress();
+});
+</script>
+{% endblock %}
