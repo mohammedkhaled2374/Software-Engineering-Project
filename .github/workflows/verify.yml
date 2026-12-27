@@ -1,13 +1,44 @@
-- run: |
-          docker run --rm quizzo python -m pytest -q
+name: QuizzoGrade verification
 
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Build Docker image
+        run: docker build -t quizzo .
+
+      - name: Test Docker container
+        run: docker run --rm quizzo python -m pytest -q
+
+      - name: Test application health
+        run: |
           docker run -d --name demo \
             -e SECRET_KEY="$(openssl rand -hex 32)" \
             -p 127.0.0.1:8000:8000 \
             quizzo sh -c 'python src/seed_demo.py && exec gunicorn -b 0.0.0.0:8000 run:app'
 
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8000/login | grep -q 'name="email"'; then
+            if response="$(curl -fsS http://127.0.0.1:8000/login)" && printf '%s' "$response" | grep -q 'name="email"'; then
               echo "Login page is working!"
               exit 0
             fi
