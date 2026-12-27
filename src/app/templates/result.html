@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Quiz result · QuizzoGrade{% endblock %}
+{% block content %}
+  <script>try {localStorage.removeItem("quizzo:{{session.uid}}:{{quiz.id}}")} catch {}</script>
+  <a class="btn btn-soft" href="/workspace">{{ "My progress" if session.role == "student" else "Review centre" }} · Notifications →</a>
+<section class="result-card">
+  <div class="eyebrow">ASSESSMENT RESULT</div>
+  <h1>{{ attempt.quiz_title }}<span class="heading-period">.</span></h1>
+  <p class="muted">Submitted by {{ attempt.student_name }}</p>
+  <p class="result-status">Status: {{ attempt.status|title }}</p>
+
+  {% if feedback_visible %}
+    <div class="score-display">
+      <strong>{{ "%.2f"|format(attempt.score) }}</strong>
+      <span> / {{ "%.2f"|format(attempt.max_score) }} points</span>
+    </div>
+    <p class="muted">Your grade is available.</p>
+  {% else %}
+    <div class="score-display"><strong>—</strong></div>
+    {% if quiz.feedback_policy == 'manual' %}
+      <p class="muted">Your instructor has not released the grade yet.</p>
+    {% else %}
+      <p class="muted">Your grade will be available after the quiz closes.</p>
+    {% endif %}
+  {% endif %}
+
+  {% if is_staff %}
+    <div class="feedback-admin" style="margin: 24px 0;">
+      <p><strong>Feedback policy:</strong> {{ quiz.feedback_policy|replace('_', ' ')|title }}</p>
+      <p><strong>Student visibility:</strong> {% if feedback_visible and quiz.feedback_policy != 'manual' %}Available according to policy{% elif quiz.feedback_released %}Released{% else %}Hidden{% endif %}</p>
+      {% if quiz.feedback_policy == 'manual' and not quiz.feedback_released %}
+        <form method="post" action="{{ url_for('quizzes.release_feedback', quiz_id=quiz.id) }}">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-primary" type="submit">Release grades to students</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <a class="btn btn-primary" href="{{ url_for('dashboard.index') }}">Back to dashboard <span>→</span></a>
+</section>
+{% endblock %}

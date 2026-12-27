@@ -1,0 +1,21 @@
+services:
+  web:
+    build: .
+    image: quizzo
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["data:/srv/instance"]
+    env_file: .env
+    command: ["sh","-ec","if [ ! -s instance/quizzo.db ]; then python src/seed_demo.py; fi; exec gunicorn -b 0.0.0.0:8000 --threads 8 run:app"]
+  events:
+    image: quizzo
+    build: .
+    env_file: .env
+    volumes: ["data:/srv/instance"]
+    depends_on:
+      web:
+        condition: service_healthy
+    command: ["sh","-c","while true; do python -m flask --app run workspace tick; sleep 15; done"]
+    healthcheck:
+      disable: true
+volumes:
+  data:

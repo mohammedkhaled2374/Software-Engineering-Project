@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Welcome · QuizzoGrade{% endblock %}
+{% block content %}
+<section class="login-layout">
+  <div class="login-story">
+    <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR LEARNING SPACE</div>
+    <h1>Make every<br><span>answer count.</span></h1>
+    <p class="hero-copy">A smarter place to learn, practice, and measure your progress. Your next achievement starts here.</p>
+    <div class="story-points">
+      <div><span class="point-icon">✦</span><span><strong>Stay focused</strong><small>Everything you need in one place.</small></span></div>
+      <div><span class="point-icon">↗</span><span><strong>Track your progress</strong><small>Turn practice into real improvement.</small></span></div>
+    </div>
+    <div class="decor-orbit orbit-one"></div><div class="decor-orbit orbit-two"></div>
+  </div>
+  <div class="login-card">
+    <div class="card-kicker">WELCOME BACK</div>
+    <h2>Sign in to your account</h2>
+    <p class="muted">Enter your details to continue to QuizzoGrade.</p>
+    <form method="post" class="form-stack">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+      <label>Email address
+        <input name="email" type="email" placeholder="you@example.com" autocomplete="username" required>
+      </label>
+      <label>Password
+        <input name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+      </label>
+      <button class="btn btn-primary btn-full" type="submit">Sign in <span>→</span></button>
+    </form>
+    <div class="demo-accounts">
+      <div class="demo-heading"><span>DEMO ACCESS</span><span class="demo-line"></span></div>
+      <p><strong>Instructor</strong><code>instructor@quizzo.test</code></p>
+      <p><strong>Student</strong><code>student@quizzo.test</code></p>
+      <small>Demo password: Instructor123 / Student123</small>
+    </div>
+  </div>
+</section>
+{% endblock %}

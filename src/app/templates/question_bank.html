@@ -1,0 +1,492 @@
+{% extends "base.html" %}
+
+{% block title %}Question Bank · QuizzoGrade{% endblock %}
+
+{% block head %}
+<style>
+
+/* Page Layout */
+.bank-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin: 25px 0;
+    flex-wrap: wrap;
+}
+
+/* Filters */
+.bank-filters {
+    background: white;
+    padding: 22px;
+    border-radius: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin-bottom: 25px;
+    border: 1px solid #e5e7eb;
+}
+
+.bank-filters label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.bank-filters input,
+.bank-filters select {
+    padding: 11px;
+    border: 1px solid #ddd;
+    border-radius: 9px;
+    width: 100%;
+}
+
+/* Table */
+.bank-table-wrap {
+    overflow-x: auto;
+    background: white;
+    border-radius: 16px;
+    border: 1px solid #e5e7eb;
+}
+
+.bank-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 850px;
+}
+
+.bank-table th,
+.bank-table td {
+    padding: 16px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+}
+
+.bank-table th {
+    background: #f7f8fc;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.bank-table td {
+    font-size: 13px;
+}
+
+.bank-table tr:hover {
+    background: #fafaff;
+}
+
+/* Question Type */
+.bank-tag {
+    padding: 5px 10px;
+    border-radius: 20px;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 11px;
+}
+
+/* Action Buttons */
+.bank-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.bank-action {
+    display: inline-block;
+    padding: 8px 15px;
+    background: #eef2ff;
+    color: #4f46e5;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 12px;
+    transition: 0.2s;
+}
+
+.bank-action:hover {
+    background: #4f46e5;
+    color: white;
+}
+
+.archive-button {
+    border: none;
+    padding: 8px 15px;
+    background: #fee2e2;
+    color: #b91c1c;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 12px;
+    transition: 0.2s;
+}
+
+.archive-button:hover {
+    background: #b91c1c;
+    color: white;
+}
+
+.bank-actions form {
+    margin: 0;
+}
+
+.archived-label {
+    display: inline-block;
+    padding: 8px 12px;
+    background: #f1f5f9;
+    color: #64748b;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* Empty State */
+.bank-empty {
+    padding: 45px;
+    text-align: center;
+    color: #64748b;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    .bank-filters {
+        padding: 15px;
+    }
+
+    .bank-actions {
+        flex-wrap: wrap;
+    }
+}
+
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<!-- Page Heading -->
+<section class="page-heading">
+
+    <div>
+        <div class="eyebrow">QUESTION MANAGEMENT</div>
+
+        <h1>
+            Question Bank<span class="heading-period">.</span>
+        </h1>
+
+        <p class="muted">
+            Manage, search and organize your course questions.
+        </p>
+    </div>
+
+    <a class="btn btn-primary"
+       href="{{ url_for('questions.question_new') }}">
+        + Add Question
+    </a>
+
+</section>
+
+
+
+<form method="GET"
+      action="{{ url_for('questions.question_bank') }}"
+      class="bank-filters">
+
+    <label>
+        Search
+
+        <input
+            type="text"
+            name="search"
+            value="{{ search }}"
+            placeholder="Search questions or topics">
+    </label>
+
+
+    <label>
+        Course
+
+        <select name="course">
+
+            <option value="">All Courses</option>
+
+            {% for course in courses %}
+
+            <option
+                value="{{ course.id }}"
+                {% if selected_course == course.id %}selected{% endif %}>
+
+                {{ course.title }}
+
+            </option>
+
+            {% endfor %}
+
+        </select>
+    </label>
+
+
+    <label>
+        Question Type
+
+        <select name="type">
+
+            <option value="">All Types</option>
+
+            <option value="mcq"
+                {% if question_type == 'mcq' %}selected{% endif %}>
+                Multiple Choice
+            </option>
+
+            <option value="multiple_select"
+                {% if question_type == 'multiple_select' %}selected{% endif %}>
+                Multiple Select
+            </option>
+
+            <option value="true_false"
+                {% if question_type == 'true_false' %}selected{% endif %}>
+                True / False
+            </option>
+
+            <option value="short_answer"
+                {% if question_type == 'short_answer' %}selected{% endif %}>
+                Short Answer
+            </option>
+
+        </select>
+    </label>
+
+
+    <label>
+        Difficulty
+
+        <select name="difficulty">
+
+            <option value="">All Levels</option>
+
+            <option value="easy"
+                {% if difficulty == 'easy' %}selected{% endif %}>
+                Easy
+            </option>
+
+            <option value="medium"
+                {% if difficulty == 'medium' %}selected{% endif %}>
+                Medium
+            </option>
+
+            <option value="hard"
+                {% if difficulty == 'hard' %}selected{% endif %}>
+                Hard
+            </option>
+
+        </select>
+    </label>
+
+
+    <label>
+        Question Status
+
+        <select name="archived">
+
+            <option value="0"
+                {% if not show_archived %}selected{% endif %}>
+                Active Questions
+            </option>
+
+            <option value="1"
+                {% if show_archived %}selected{% endif %}>
+                Archived Questions
+            </option>
+
+        </select>
+    </label>
+
+
+    <div style="display:flex;align-items:end;gap:8px;">
+
+        <button class="btn btn-primary" type="submit">
+            Apply Filters
+        </button>
+
+        <a class="btn btn-ghost"
+           href="{{ url_for('questions.question_bank') }}">
+            Clear
+        </a>
+
+    </div>
+
+</form>
+
+
+<!-- Questions Collection -->
+<section class="content-section">
+
+    <div class="section-heading">
+
+        <div>
+
+            <div class="eyebrow">YOUR COLLECTION</div>
+
+            <h2>
+                {{ questions|length }} Questions
+            </h2>
+
+            <p class="muted">
+
+                {% if show_archived %}
+
+                    Showing archived questions.
+
+                {% else %}
+
+                    Showing active questions.
+
+                {% endif %}
+
+            </p>
+
+        </div>
+
+    </div>
+
+
+    {% if questions %}
+
+    <div class="bank-table-wrap">
+
+        <table class="bank-table">
+
+            <thead>
+
+                <tr>
+                    <th>Question</th>
+                    <th>Course</th>
+                    <th>Type</th>
+                    <th>Topic</th>
+                    <th>Difficulty</th>
+                    <th>Points</th>
+                    <th>Actions</th>
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for q in questions %}
+
+                <tr>
+
+                    <td>
+                        <strong>{{ q.question_text }}</strong>
+                    </td>
+
+                    <td>
+                        {{ q.course_title }}
+                    </td>
+
+                    <td>
+
+                        <span class="bank-tag">
+
+                            {{ q.question_type.replace('_', ' ')|title }}
+
+                        </span>
+
+                    </td>
+
+                    <td>
+                        {{ q.topic or 'General' }}
+                    </td>
+
+                    <td>
+                        {{ q.difficulty|title }}
+                    </td>
+
+                    <td>
+                        {{ q.points }}
+                    </td>
+
+
+                    <!-- Actions -->
+                    <td>
+
+                        <div class="bank-actions">
+
+                            {% if not show_archived %}
+
+                                <!-- Edit -->
+                                <a
+                                    class="bank-action"
+                                    href="{{ url_for('questions.question_edit', question_id=q.id) }}">
+
+                                    Edit
+
+                                </a>
+
+
+                                <!-- Archive -->
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('questions.question_archive', question_id=q.id) }}"
+                                    onsubmit="return confirm('Are you sure you want to archive this question?');">
+
+                                    <input
+                                        type="hidden"
+                                        name="_csrf_token"
+                                        value="{{ csrf_token }}">
+
+                                    <button
+                                        type="submit"
+                                        class="archive-button">
+
+                                        Archive
+
+                                    </button>
+
+                                </form>
+
+                            {% else %}
+
+                                <span class="archived-label">
+                                    Archived
+                                </span>
+
+                            {% endif %}
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    {% else %}
+
+    <div class="empty-state">
+
+        <span>✎</span>
+
+        <strong>No questions found</strong>
+
+        <p>
+            Try changing your filters or add a new question.
+        </p>
+
+    </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

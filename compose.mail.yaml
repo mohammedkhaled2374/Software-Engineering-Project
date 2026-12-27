@@ -1,0 +1,17 @@
+﻿services:
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:8026:8025"
+
+  events:
+    environment:
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM: notifications@quizzo.test
+      SMTP_TLS: "0"
+    depends_on:
+      mailpit:
+        condition: service_started
